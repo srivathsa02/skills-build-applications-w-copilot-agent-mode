@@ -1,10 +1,10 @@
 import { Schema, model } from 'mongoose';
 
 const workoutSchema = new Schema({
-  title: { type: String, required: true },
-  focus: { type: String, required: true },
-  minutes: { type: Number, required: true, min: 1 },
-  difficulty: { type: String, required: true },
+  title: String,
+  focus: String,
+  minutes: Number,
+  difficulty: String,
 });
 
 export const Workout = model('Workout', workoutSchema);
