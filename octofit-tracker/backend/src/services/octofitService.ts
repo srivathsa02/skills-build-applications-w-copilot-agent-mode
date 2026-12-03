@@ -75,10 +75,13 @@ export async function createTeam(_input: unknown) {
     throw Object.assign(new Error('Team members must be an array'), { status: 400 });
   }
 
-  const memberIds = members as unknown[];
-  if (memberIds.some((memberId) => typeof memberId !== 'string' || !mongoose.isValidObjectId(memberId))) {
+  const validMemberIds = members.filter(
+    (memberId): memberId is string => typeof memberId === 'string' && mongoose.isValidObjectId(memberId),
+  );
+  if (validMemberIds.length !== members.length) {
     throw Object.assign(new Error('Team members must contain valid user IDs'), { status: 400 });
   }
+  const memberIds = [...new Set(validMemberIds)];
 
   if (memberIds.length > 0) {
     const memberCount = await User.countDocuments({ _id: { $in: memberIds } });
@@ -106,15 +109,16 @@ export async function getLeaderboard() {
   const teams = await Team.find({ _id: { $in: teamIds } }).lean();
   const teamsById = new Map(teams.map((team) => [team._id.toString(), team]));
 
-  return totals.flatMap((entry, index) => {
+  const rankedTeams = totals.flatMap((entry) => {
     const team = teamsById.get(entry._id.toString());
     if (!team) return [];
     return [{
       teamName: team.name,
       totalPoints: entry.totalPoints,
-      rank: index + 1,
     }];
   });
+
+  return rankedTeams.map((entry, index) => ({ ...entry, rank: index + 1 }));
 }
 
 export async function suggestWorkouts(userEmail: string) {
@@ -128,22 +132,21 @@ export async function suggestWorkouts(userEmail: string) {
     .lean();
 
   let focus = user.fitnessGoal;
+  let evidence = `your ${user.fitnessGoal} fitness goal`;
   if (recentActivity?.type === 'run' || recentActivity?.type === 'cycle') {
     focus = 'endurance';
+    evidence = `your recent ${recentActivity.type} activity`;
   } else if (recentActivity?.type === 'strength') {
     focus = 'strength';
+    evidence = 'your recent strength activity';
   }
 
   const workout = await Workout.findOne({ focus }).lean();
   if (!workout) return [];
 
-  const evidence = recentActivity?.type
-    ? `Based on your recent ${recentActivity.type} activity`
-    : `Based on your ${focus} activity goal`;
-
   return [{
     ...workout,
-    reason: `${evidence}, this ${focus} workout is a good fit.`,
+    reason: `Based on ${evidence}, this ${focus} workout is a good fit.`,
   }];
 }
 
