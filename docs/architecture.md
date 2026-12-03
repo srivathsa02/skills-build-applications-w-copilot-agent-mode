@@ -30,49 +30,27 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Keep React views in route components and use a shared API client for relative `/api` requests, loading states, empty states, and accessible errors.
+- Logic tier decision: Add thin Express route handlers over Mongoose models and focused service or helper logic, validating IDs and references before database writes.
+- Data tier decision: Use Mongoose schemas with required fields and validation, and preserve the starter seed data while making seeding idempotent.
+- Activity tracking approach: POST activities with existing user and team IDs, compute positive points from minutes, set the occurrence date, and expose create/list endpoints.
+- Team management approach: POST teams with a name and mascot plus an optional members array, requiring a name and returning 400 for missing names.
+- Leaderboard approach: Aggregate activity points by team, sort descending, and assign a 1-based rank to each team entry.
+- Workout suggestions approach: Match the user by email, infer their focus from their fitness goal or recent activity type, and add a reason linked to that evidence.
 
 ## Test plan
 
 Record the commands you run and what each failure means.
 
 - Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
+  - Baseline: 4 of 5 fail; missing required Mongoose validation for User, Team, Activity, and Workout. The seed and idempotency test passes.
 - API command: `npm run test:api --prefix octofit-tracker/backend`
+  - Baseline: 4 of 4 fail; activity and team routes are incomplete, leaderboard data is empty, and workout suggestion reasons are missing.
 - Frontend command: `npm test --prefix octofit-tracker/frontend`
+  - Baseline: 15 of 15 fail; routes remain in the pending state and do not implement loading, data, empty, or accessible error states.
 - Backend build command: `npm run build --prefix octofit-tracker/backend`
+  - Not yet run; intended to verify TypeScript and route/service compilation after implementation.
 - Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+  - Not yet run; intended to verify React/TypeScript compilation and the Vite production bundle after implementation.
 
-## Architecture summary
-
-OctoFit Tracker is a three-tier application with responsibility boundaries:
-
-- **Presentation tier:** React 19, Vite, React Router, Bootstrap, and a shared API client under `octofit-tracker/frontend/src`. It renders the activities, teams, leaderboard, and workout-suggestion capabilities.
-- **Logic tier:** Express and TypeScript routes/services under `octofit-tracker/backend/src` expose `/api/*` behavior on port `8000`.
-- **Data tier:** Mongoose models and seed data under `octofit-tracker/backend/src/models` and `octofit-tracker/backend/src/scripts/seed.ts` persist to MongoDB on port `27017`.
-
-The browser uses relative `/api` paths, while Vite proxies them to `http://localhost:8000`. Authentication is intentionally out of scope.
-
-## Baseline test status
-
-The baseline contract test run shows the starter implementation is incomplete:
-
-- **Data tier:** 4 of 5 tests fail. Required validation is missing for User, Team, Activity, and Workout fields; the seed and idempotency test passes.
-- **API tier:** 4 of 4 tests fail. Activities and teams are not implemented, the leaderboard is empty, and workout suggestions omit required reasons.
-- **Presentation tier:** 15 of 15 tests fail. Routes still show the pending implementation state and do not provide loading, data, empty, or accessible error states.
-- **Not yet run:** backend build and frontend build baseline commands.
-
-## Implementation plan
-
-1. Complete Mongoose schemas and required-field validation for users, teams, activities, and workouts.
-2. Implement idempotent seed relationships for representative users, teams, activities, and workouts.
-3. Implement the Express teams and activities routes, including deliberate `4xx` responses for invalid or missing references.
-4. Add leaderboard point aggregation and ordered rankings.
-5. Add workout-suggestion matching and explanatory reasons.
-6. Implement the shared frontend API client and route loading, populated, empty, and error states.
-7. Render all four capabilities and then verify the data tests, API tests, frontend tests, and both builds in that order.
+Implementation order: data tier and seed fixtures; activity and team API routes; leaderboard and workout suggestions; shared frontend API client and route states; full contract tests and builds.
