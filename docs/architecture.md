@@ -47,3 +47,32 @@ Record the commands you run and what each failure means.
 - Frontend command: `npm test --prefix octofit-tracker/frontend`
 - Backend build command: `npm run build --prefix octofit-tracker/backend`
 - Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+
+## Architecture summary
+
+OctoFit Tracker is a three-tier application with responsibility boundaries:
+
+- **Presentation tier:** React 19, Vite, React Router, Bootstrap, and a shared API client under `octofit-tracker/frontend/src`. It renders the activities, teams, leaderboard, and workout-suggestion capabilities.
+- **Logic tier:** Express and TypeScript routes/services under `octofit-tracker/backend/src` expose `/api/*` behavior on port `8000`.
+- **Data tier:** Mongoose models and seed data under `octofit-tracker/backend/src/models` and `octofit-tracker/backend/src/scripts/seed.ts` persist to MongoDB on port `27017`.
+
+The browser uses relative `/api` paths, while Vite proxies them to `http://localhost:8000`. Authentication is intentionally out of scope.
+
+## Baseline test status
+
+The baseline contract test run shows the starter implementation is incomplete:
+
+- **Data tier:** 4 of 5 tests fail. Required validation is missing for User, Team, Activity, and Workout fields; the seed and idempotency test passes.
+- **API tier:** 4 of 4 tests fail. Activities and teams are not implemented, the leaderboard is empty, and workout suggestions omit required reasons.
+- **Presentation tier:** 15 of 15 tests fail. Routes still show the pending implementation state and do not provide loading, data, empty, or accessible error states.
+- **Not yet run:** backend build and frontend build baseline commands.
+
+## Implementation plan
+
+1. Complete Mongoose schemas and required-field validation for users, teams, activities, and workouts.
+2. Implement idempotent seed relationships for representative users, teams, activities, and workouts.
+3. Implement the Express teams and activities routes, including deliberate `4xx` responses for invalid or missing references.
+4. Add leaderboard point aggregation and ordered rankings.
+5. Add workout-suggestion matching and explanatory reasons.
+6. Implement the shared frontend API client and route loading, populated, empty, and error states.
+7. Render all four capabilities and then verify the data tests, API tests, frontend tests, and both builds in that order.
